@@ -141,7 +141,7 @@ position: absolute;を設定することで、#highlight-canvasは親要素で�
 top: 0;とleft: 0;は、#highlight-canvasの左上隅を#containerの左上隅に揃えます。
 これにより、キャンバスは画像の上に重なるように配置されます。
 
-pointer-events: none;
+#### pointer-events: none;
 pointer-events: none;を設定することで、#highlight-canvasはユーザーのマウスやタッチイベントを受け取らなくなります。
 これにより、ユーザーがキャンバス上にマウスを移動させても、キャンバスが存在しないかのように振る舞い、その下にある画像や他の要素と自由にインタラクションできます。
 
