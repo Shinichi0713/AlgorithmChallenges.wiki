@@ -1,0 +1,111 @@
+## canvasを使う
+
+<canvas>タグは、HTML5で導入された要素で、グラフィックを動的に描画するために使用されます。JavaScriptを使用して、2Dまたは3Dグラフィックを描画することができます。具体的には、以下のような用途に使用されます：
+
+グラフやチャートの描画:
+
+データビジュアライゼーションのために、折れ線グラフ、棒グラフ、円グラフなどを描画することができます。
+ゲーム開発:
+
+2Dゲームや3Dゲームのグラフィックを描画するために使用されます。リアルタイムでのアニメーションやインタラクションが可能です。
+画像の操作:
+
+画像のフィルタリングや加工、トランジション効果などを実装することができます。
+カスタム描画:
+
+任意の図形やパターン、テキストの描画が可能で、アニメーションやインタラクティブなグラフィックも作成できます。
+<canvas>タグの使用例
+以下は、<canvas>タグを使用して簡単な図形を描画する例です。
+
+## つくりたいアプリ
+
+上記のコードを、画像ではなく、WEBアプリ上の文字列をマウスオーバーした時に出来るでしょうか？
+
+強調したい頂点のグループを、画像とは別に画面上に文字列として表示して、その文字列にマウスオーバーした際に強調表示するようにしたいです
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Image with Vertices</title>
+    <style>
+        .highlight {
+            border: 2px solid red;
+        }
+    </style>
+</head>
+<body>
+    <div>
+        <img id="main-image" src="{{ url_for('static', filename='image.jpg') }}" alt="Image" style="position: relative;">
+        <canvas id="highlight-canvas" style="position: absolute; left: 0; top: 0;"></canvas>
+    </div>
+
+    <div>
+        {% for vertex in vertices %}
+            <p class="vertex-label" id="label-{{ vertex.id }}" data-vertex-id="{{ vertex.id }}">
+                {{ vertex.label }}
+            </p>
+        {% endfor %}
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const vertexData = {{ vertices|tojson }};
+            const canvas = document.getElementById('highlight-canvas');
+            const img = document.getElementById('main-image');
+            canvas.width = img.width;
+            canvas.height = img.height;
+
+            vertexData.forEach(vertex => {
+                const labelElement = document.getElementById(`label-${vertex.id}`);
+                labelElement.addEventListener('mouseover', () => {
+                    highlightRegion(vertex.coords);
+                });
+                labelElement.addEventListener('mouseout', () => {
+                    removeHighlight();
+                });
+            });
+        });
+
+        function highlightRegion(coords) {
+            const canvas = document.getElementById('highlight-canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height); // Clear previous highlights
+            ctx.fillStyle = 'rgba(255, 0, 0, 0.3)';
+            ctx.beginPath();
+            ctx.moveTo(coords[0][0], coords[0][1]);
+            coords.forEach(coord => {
+                ctx.lineTo(coord[0], coord[1]);
+            });
+            ctx.closePath();
+            ctx.fill();
+        }
+
+        function removeHighlight() {
+            const canvas = document.getElementById('highlight-canvas');
+            const ctx = canvas.getContext('2d');
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+    </script>
+</body>
+</html>
+```
+
+```python
+from flask import Flask, render_template
+
+app = Flask(__name__)
+
+@app.route('/')
+def index():
+    # 頂点データの例
+    vertices = [
+        {'id': 1, 'coords': [(50, 50), (200, 50), (200, 200), (50, 200)], 'label': 'Region 1'},
+        {'id': 2, 'coords': [(300, 50), (450, 50), (450, 200), (300, 200)], 'label': 'Region 2'},
+    ]
+    return render_template('index.html', vertices=vertices)
+
+if __name__ == '__main__':
+    app.run(debug=True)
+```
