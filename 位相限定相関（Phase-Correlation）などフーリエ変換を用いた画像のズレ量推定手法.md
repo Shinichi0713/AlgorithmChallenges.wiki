@@ -19,3 +19,59 @@
 対策例
 画像をゼロパディングしてサイズを2倍以上に拡張することで、wrap-around誤差を防ぐことができます。
 シフト量の物理的な上限を設け、推定値がその範囲外なら補正するロジックを加えることも一つの方法です。
+
+## 実装
+上記対策の実装例を以下に示す。
+
+
+```python
+import numpy as np
+import cv2
+from scipy.fft import fft2, ifft2
+
+def pad_to_double_size(img):
+    """画像を縦横2倍にゼロパディング"""
+    h, w = img.shape
+    padded = np.zeros((2*h, 2*w), dtype=img.dtype)
+    padded[:h, :w] = img
+    return padded
+
+def phase_correlation(img1, img2):
+    """ゼロパディング＋位相限定相関でシフト量推定"""
+    # ゼロパディング
+    img1_p = pad_to_double_size(img1)
+    img2_p = pad_to_double_size(img2)
+    
+    # フーリエ変換
+    F1 = fft2(img1_p)
+    F2 = fft2(img2_p)
+    
+    # 位相限定相関
+    R = F1 * np.conj(F2)
+    R /= np.abs(R) + 1e-8   # 0割防止
+    r = np.abs(ifft2(R))
+    
+    # ピーク位置
+    max_idx = np.unravel_index(np.argmax(r), r.shape)
+    shift_y, shift_x = max_idx
+    
+    # wrap-around補正
+    h, w = img1_p.shape
+    if shift_y > h // 2:
+        shift_y -= h
+    if shift_x > w // 2:
+        shift_x -= w
+    
+    # 元画像サイズに換算
+    # （元画像の左上にパディングしているので、そのままOK）
+    return shift_x, shift_y
+
+# --- 例 ---
+# 画像の読み込み（グレースケール）
+img1 = cv2.imread('img1.png', 0)
+img2 = cv2.imread('img2.png', 0)
+
+shift_x, shift_y = phase_correlation(img1, img2)
+print(f"推定シフト量: x={shift_x}, y={shift_y}")
+```
+
